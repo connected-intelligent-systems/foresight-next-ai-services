@@ -11,7 +11,11 @@ md = ModelDispatcher()
 expected_content_type = 'application/json'
 
 
-# restful or not is specified in an argument
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
+
 @app.route('/estimate', methods=['POST'])
 def wake_ups_per_interval():
     if request.content_type == expected_content_type:

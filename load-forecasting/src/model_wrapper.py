@@ -34,10 +34,12 @@ class ModelWrapper:
                 )
             ),
             map_location="cpu",
-            pl_trainer_kwargs={"accelerator": accelerator, "devices": 1},
+            pl_trainer_kwargs={"accelerator": accelerator, "devices": 1, "logger": False},
         )
         wd = str(Path(project_root, "models"))
         self.model.work_dir = wd
+        # Inference must not overwrite the packaged training checkpoint.
+        self.model.save_checkpoints = False
         self.model.load_weights_from_checkpoint(
             model_name=ModelWrapper.MODEL_NAME,
             work_dir=wd,

@@ -73,6 +73,11 @@ def init():
     global_dict['model'] = model
 
 
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
+
 @app.route("/")
 def usage_guide():
     return "Please use /predict with POST method and the format of the data should be as follows: ..."

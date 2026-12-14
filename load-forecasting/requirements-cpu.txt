@@ -1,0 +1,6 @@
+-r requirements.txt
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.12.1+cpu
+# The manylinux2014 builds satisfy Darts without the CUDA/NCCL dependency.
+xgboost @ https://files.pythonhosted.org/packages/43/06/905fee34c10fb0d0c3baa15106413b76f360d8e958765ec57c9eddf762fa/xgboost-2.1.4-py3-none-manylinux2014_aarch64.whl#sha256=57c7e98111aceef4b689d7d2ce738564a1f7fe44237136837a47847b8b33bade ; platform_machine == "aarch64"
+xgboost @ https://files.pythonhosted.org/packages/f8/6a/41956f91ab984f2fa44529b2551d825a20d33807eba051a60d06ede2a87c/xgboost-2.1.4-py3-none-manylinux2014_x86_64.whl#sha256=f1343a512e634822eab30d300bfc00bf777dc869d881cc74854b42173cfcdb14 ; platform_machine == "x86_64"

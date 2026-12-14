@@ -1,29 +1,70 @@
-# ai services
+# ForeSightNEXT AI services
 
-Contains the ai services for foresight-next:
+Build the three inference services from source. Release **0.3.0** uses local
+images by default. There is no automatic project image publication.
 
-* [Load Forecasting](./load-forecasting/README.md)
-* [Nonintrusive Load Monitoring (NILM)](./nilm/README.md)
-* [Wakeup Detection](./wakeup-detection/README.md)
-
-See [Packages](https://github.com/orgs/connected-intelligent-systems/packages?repo_name=foresight-next-ai-services) for the available images.
-
-The build workflow publishes CPU and GPU variants of all three services:
-
-| Variant | Platforms | Example tags |
+| Service | API | Local CPU image |
 | --- | --- | --- |
-| CPU (default) | `linux/amd64`, `linux/arm64` | `latest`, `main` |
-| GPU | `linux/amd64` | `latest-gpu`, `main-gpu` |
+| [Load forecasting](load-forecasting/README.md) | `POST /forecast` | `localhost/foresight-next-ai-services/load-forecasting:0.3.0` |
+| [Nonintrusive load monitoring](nilm/README.md) | `POST /predict` | `localhost/foresight-next-ai-services/nilm:0.3.0` |
+| [Wakeup detection](wakeup-detection/README.md) | `POST /estimate` | `localhost/foresight-next-ai-services/wakeup-detection:0.3.0` |
 
-GPU variants use an NVIDIA GPU when available. Run them with Docker GPU access enabled, for example:
+## Build and test
 
-```bash
-docker run --gpus all -p 8000:8000 ghcr.io/connected-intelligent-systems/foresight-next-ai-services/load-forecasting:latest-gpu
+Run in the repository root with Bash, Docker and Buildx. Allow several GB of
+disk space and network access to the base images, PyPI, PyTorch and DFKI.
+The NILM build verifies the downloaded [model archive](THIRD_PARTY_NOTICES.md).
+
+```sh
+./build-images.sh
+python3 scripts/test-services.py
 ```
 
-Wakeup detection uses TensorFlow 2.15.1 to support ARM64 while retaining Keras 2 compatibility with the bundled models.
+The script reads `VERSION`, loads CPU images for the current Docker platform
+(`linux/amd64` or `linux/arm64`) and writes `.generated/images.env` plus one
+Helm values file per service. The Python 3 smoke test starts each image in
+isolation, waits for `GET /health` and runs a real inference request using the
+bundled example. See the service links for single builds and curl examples.
 
-## Authors
+## GPU builds
 
-Alexander Anisimov <alexander.anisimov@dfki.de>  
-Muhammad Muaz <muhammad.muaz@dfki.de>
+```sh
+./build-images.sh --gpu --output .generated/gpu
+docker run --rm --gpus all -p 127.0.0.1:8000:8000 \
+  localhost/foresight-next-ai-services/load-forecasting:0.3.0-gpu
+```
+
+GPU builds target `linux/amd64` and require a compatible NVIDIA driver and
+container runtime for GPU access. Load forecasting uses the PyTorch CUDA 12.6
+wheel, NILM uses CUDA 11.8 and wakeup detection uses a TensorFlow GPU base.
+The CPU forecasting image uses CPU PyTorch and the manylinux2014 XGBoost
+wheel to avoid pulling in NCCL. Wakeup detection uses TensorFlow 2.15.1 for
+Keras 2 compatibility with the bundled models.
+
+## Your registry and Helm
+
+Only `--registry` pushes images. Authenticate to the destination and install
+`jq`. For multiple architectures, use a Buildx builder with native workers or
+emulation for both platforms. Omit `--platform` to use the builder default.
+
+```sh
+./build-images.sh --registry registry.example.org/foresight \
+  --platform linux/amd64,linux/arm64 --output .generated/registry
+helm upgrade --install nilm ../foresight-next-ai-charts/charts/nilm \
+  -f .generated/registry/nilm.yaml --set appliance=kettle --set household=5
+```
+
+Registry output uses the digest returned by Buildx. Pass `images.env` to
+[AI Tools](https://github.com/connected-intelligent-systems/foresight-next-ai-tools)
+with Compose or the appropriate YAML to [AI Charts](https://github.com/connected-intelligent-systems/foresight-next-ai-charts)
+0.2.0. Kubernetes nodes need access to the images. Local builds require loading
+the images into the node runtime. Use separate `--output` directories to keep
+multiple configurations. Run `./scripts/test-build-images.sh` for offline CLI
+tests using a mock Docker command and real `jq`.
+
+## License and credits
+
+[MIT](LICENSE) · [Notice](NOTICE.md) · [Models and third-party notices](THIRD_PARTY_NOTICES.md)
+
+Alexander Anisimov <alexander.anisimov@dfki.de>
+and Muhammad Muaz <muhammad.muaz@dfki.de>

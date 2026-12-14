@@ -31,6 +31,11 @@ def read_body(request) -> pd.DataFrame:
     return data
 
 
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
+
 @app.route("/forecast", methods=["POST"])
 def energy_forecast():
     if not check_header(request):
