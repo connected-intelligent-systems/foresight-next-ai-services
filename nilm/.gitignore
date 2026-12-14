@@ -1,0 +1,4 @@
+# Model weights are provided on request and must not be committed.
+/models/
+/scalers/
+/models_data.tar.xz

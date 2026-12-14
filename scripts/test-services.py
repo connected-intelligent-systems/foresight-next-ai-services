@@ -56,4 +56,13 @@ def check(name, endpoint, sample, *options):
 if __name__ == "__main__":
     check("load-forecasting", "forecast", "sample_data/example_request.json")
     check("wakeup-detection", "estimate", "res/sample_request.json")
-    check("nilm", "predict", "input.json", "-e", "APPLIANCE=DW", "-e", "hid=5")
+    nilm = ROOT / "nilm"
+    weights = ("models/5_Dishwasher/best_acc_model.pth", "scalers/SM.pkl", "scalers/DW.pkl")
+    missing = [path for path in weights if not (nilm / path).is_file()]
+    if missing:
+        print(f"nilm skipped, missing model weights in nilm/: {', '.join(missing)}. "
+              "See nilm/README.md", flush=True)
+    else:
+        check("nilm", "predict", "input.json", "-e", "APPLIANCE=DW", "-e", "hid=5",
+              "-v", f"{nilm / 'models'}:/app/models:ro",
+              "-v", f"{nilm / 'scalers'}:/app/scalers:ro")

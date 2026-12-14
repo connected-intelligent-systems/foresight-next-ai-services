@@ -12,8 +12,9 @@ images by default. There is no automatic project image publication.
 ## Build and test
 
 Run in the repository root with Bash, Docker and Buildx. Allow several GB of
-disk space and network access to the base images, PyPI, PyTorch and DFKI.
-The NILM build verifies the downloaded [model archive](THIRD_PARTY_NOTICES.md).
+disk space and network access to the base images, PyPI and PyTorch.
+The NILM image does not include model weights. See
+[how to request and mount them](nilm/README.md#model-weights).
 
 ```sh
 ./build-images.sh
@@ -24,7 +25,8 @@ The script reads `VERSION`, loads CPU images for the current Docker platform
 (`linux/amd64` or `linux/arm64`) and writes `.generated/images.env` plus one
 Helm values file per service. The Python 3 smoke test starts each image in
 isolation, waits for `GET /health` and runs a real inference request using the
-bundled example. See the service links for single builds and curl examples.
+bundled example. The NILM test is skipped if its model weights are missing.
+See the service links for single builds and curl examples.
 
 ## GPU builds
 
