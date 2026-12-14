@@ -121,32 +121,14 @@ def mark_small_gaps(tser: pd.Series, limit: int):
 
 
 def chunkize_df_by_nans(_df: pd.DataFrame, col_name='sm_power'):
-    def get_start_end_block(bl: pd.Series):
-        return bl.index[0], bl.index[-1]
-
-    def split_by_nans(ser: pd.Series):
-        # https://stackoverflow.com/questions/21402384/how-to-split-a-pandas-time-series-by-nan-values/66015224#66015224
-        sparse_ts = ser.astype(pd.SparseDtype('float'))
-        block_locs = zip(
-            sparse_ts.values.sp_index.to_block_index().blocs,
-            sparse_ts.values.sp_index.to_block_index().blengths,
-        )
-        blocks = [
-            ser.iloc[start: (start + length - 1)]
-            for (start, length) in block_locs
-        ]
-        return blocks
-
-    _tmp_ser = _df[col_name].copy(deep=True)
-    _blocks = split_by_nans(_tmp_ser)
-
-    _chunks = []
-    for idx, _bl in enumerate(_blocks):
-        if len(_bl) > 0:  # only considering chunks with at least one sample
-            bl_st, bl_ed = get_start_end_block(_bl)
-            _chunk = _df[bl_st:bl_ed].copy(deep=True)
-            _chunks.append(_chunk)
-    return _chunks
+    """Split non-null runs, reserving their final sample as in the trained pipeline."""
+    present = _df[col_name].notna().to_numpy()
+    boundaries = np.flatnonzero(np.diff(present, prepend=False, append=False))
+    return [
+        _df.iloc[start:stop - 1].copy()
+        for start, stop in boundaries.reshape(-1, 2)
+        if stop - start > 1
+    ]
 
 
 def read_json(file):
